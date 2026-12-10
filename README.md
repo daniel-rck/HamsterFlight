@@ -208,7 +208,8 @@ into a single draw call because they all live on one GPU texture. The manifest r
 each frame's rectangle within the sheet; `w`/`h` are shared across a sprite's
 frames because ffdec crops them all to the same box.
 
-Two densities are built - about 760 kB at 1:1 and 1.9 MB at 2x - and the loader
+Two densities are built - about 600 kB at 1:1 and 1.7 MB at 2x, as lossless
+WebP - and the loader
 takes the smallest that still covers the display. Most screens lay the stage out wider
 than its 600 px design size, so most visitors get the 2x sheet: sharper art for
 about a megabyte more. Dropping back to one density is a `--densities 1` rebuild.
@@ -230,7 +231,14 @@ ffdec -format sprite:svg -export sprite reference/extracted/svg \
 
 python3 reference/tools/build_sprites.py path/to/OCybCA4ADbpTKT.swf \
   reference/extracted src/assets/sprites --svg-dir reference/extracted/svg
+
+python3 scripts/normalize-outlines.py src/assets/sprites   # even ink lines
+python3 scripts/encode-atlas.py src/assets/sprites         # PNG -> lossless WebP
 ```
+
+The generator and the outline pass work in PNG; `encode-atlas.py` turns their
+sheets into the WebP the page fetches, checks that it decodes to the same
+pixels, and removes the PNGs. `--decode` writes them back.
 
 `--densities 1,2` emits one sheet per density from a single 1:1 layout, so the
 denser sheet is the same rectangles multiplied and one manifest serves both. The

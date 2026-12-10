@@ -1,7 +1,8 @@
 // The atlas is a build artifact that CI cannot rebuild.
 //
-// `sprites.generated.ts` and `sprites/*.png` come out of
-// reference/tools/build_sprites.py, which needs the original SWF - and the SWF
+// `sprites.generated.ts` and `sprites/*.webp` come out of
+// reference/tools/build_sprites.py (as PNG, which scripts/encode-atlas.py turns
+// into lossless WebP), and that needs the original SWF - and the SWF
 // is gitignored and must never be committed. So nothing downstream can
 // regenerate them and compare. What it can do is check that the manifest and
 // the sheets still agree with each other, which catches the whole class of
@@ -9,7 +10,7 @@
 //
 // The sharpest of these is the sheet bound. `pack_atlas` crops the last sheet
 // to exactly the lowest occupied row, so the bottom rect ends on the final
-// pixel of the PNG with nothing to spare. A rect one pixel lower would sample
+// pixel of the sheet with nothing to spare. A rect one pixel lower would sample
 // past the end of the texture, and until now nothing would have said so.
 //
 //   node scripts/check-assets.ts
@@ -35,11 +36,22 @@ interface Entry {
   readonly rects: readonly { readonly x: number; readonly y: number }[];
 }
 
-/** Width and height out of a PNG's IHDR, without decoding it. */
-function pngSize(bytes: Buffer): Size | null {
-  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  if (bytes.length < 24 || !bytes.subarray(0, 8).equals(signature)) return null;
-  return { w: bytes.readUInt32BE(16), h: bytes.readUInt32BE(20) };
+/**
+ * Width and height out of a lossless WebP's header, without decoding it.
+ *
+ * Only the simple layout is accepted - `RIFF`, `WEBP`, then a `VP8L` chunk -
+ * which is what `scripts/encode-atlas.py` writes. A lossy sheet (`VP8 `) or an
+ * extended one (`VP8X`) is refused: the atlas is pixel art measured against
+ * the original, and nothing here could tell whether a lossy one still is.
+ */
+function webpSize(bytes: Buffer): Size | null {
+  if (bytes.length < 25) return null;
+  const tag = (at: number): string => bytes.toString("latin1", at, at + 4);
+  if (tag(0) !== "RIFF" || tag(8) !== "WEBP" || tag(12) !== "VP8L") return null;
+  if (bytes[20] !== 0x2f) return null;
+  // 14 bits of width - 1, then 14 bits of height - 1, least significant first.
+  const bits = bytes.readUInt32LE(21);
+  return { w: (bits & 0x3fff) + 1, h: ((bits >>> 14) & 0x3fff) + 1 };
 }
 
 /**
@@ -106,7 +118,7 @@ async function sourceFiles(dir: string): Promise<string[]> {
 }
 
 const sheetFile = (index: number, density: number): string =>
-  `sheet-${index}${density === 1 ? "" : `@${density}x`}.png`;
+  `sheet-${index}${density === 1 ? "" : `@${density}x`}.webp`;
 
 async function main(): Promise<void> {
   const problems: string[] = [];
@@ -127,12 +139,12 @@ async function main(): Promise<void> {
       const file = sheetFile(index, density);
       let size: Size | null = null;
       try {
-        size = pngSize(await readFile(join(SHEETS, file)));
+        size = webpSize(await readFile(join(SHEETS, file)));
       } catch {
         note(`${file}: referenced by the manifest but missing from src/assets/sprites/`);
         continue;
       }
-      if (size === null) note(`${file}: not a PNG`);
+      if (size === null) note(`${file}: not a lossless WebP (RIFF/WEBP/VP8L)`);
       else sizes.set(`${index}@${density}`, size);
     }
   }
@@ -140,8 +152,13 @@ async function main(): Promise<void> {
   // The other direction: a sheet nobody references still ships, at ~800 kB.
   const expected = new Set(densities.flatMap((d) => sheetIndices.map((i) => sheetFile(i, d))));
   for (const file of await readdir(SHEETS)) {
-    if (/^sheet-.*\.png$/.test(file) && !expected.has(file)) {
+    if (/^sheet-.*\.webp$/.test(file) && !expected.has(file)) {
       note(`${file}: in src/assets/sprites/ but no manifest entry points at it - stale pack?`);
+    }
+    // The generator's output, not yet encoded: the page would go on showing
+    // the old WebP beside it.
+    if (/^sheet-.*\.png$/.test(file)) {
+      note(`${file}: a PNG sheet - run \`python3 scripts/encode-atlas.py src/assets/sprites\``);
     }
   }
 
