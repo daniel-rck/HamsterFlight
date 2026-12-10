@@ -18,7 +18,7 @@ const CHUNK_WARN_KB = 400;
  * Budgets, in kB, checked only under `--check`.
  *
  * Each is the measured value plus headroom - 15% on the gzipped JS, 10% on the
- * atlas, which is already PNG-compressed and moves in bigger steps. Raising one
+ * atlas, which is already compressed and moves in bigger steps. Raising one
  * is meant to be a visible line in a diff rather than something that drifts:
  * the PR that shipped the WebGL mode makes claims about exactly these numbers,
  * and this is what stops them quietly expiring.
@@ -68,6 +68,9 @@ const CHUNK_WARN_KB = 400;
  * less; the lazy table gains the backend (4.3 kB) and moves to 173.3 kB.
  * The stylesheet moved out of index.html into a file of its own, which Vite
  * minifies: 14.1 kB raw, 4.1 kB gzip, budget 5. The built HTML went from 26 kB to 12.
+ * The atlas ships as lossless WebP (`scripts/encode-atlas.py`), the same
+ * pixels in 61% of the bytes: 1x 984 -> 602 kB, 2x 2 772 -> 1 695 kB (588 and
+ * 1 655 KiB as counted here). Lowered to 650 / 1820, the measured size plus 10%.
  */
 const BUDGET_KB: {
   eager: number;
@@ -82,10 +85,8 @@ const BUDGET_KB: {
   // The WebGL backend. Lazy in the bundle, but it is the default, so every
   // visitor with WebGL pays this too.
   lazy: 181,
-  // Per atlas sheet, per density. Raised from 850/2250 for the gold ball
-  // (`hamster/superball`, 11 frames of 175 x 219 - its pickup flash fills the
-  // box), keeping the headroom the sheets had before it.
-  atlas: { 1: 1100, 2: 3050 },
+  // Per atlas sheet, per density: lossless WebP, measured plus 10%.
+  atlas: { 1: 650, 2: 1820 },
   // Every sound, raw - MP3 does not gzip. Fetched after the first gesture.
   audio: 800,
   // The woff2 files, raw - already compressed.
@@ -189,11 +190,11 @@ async function main(): Promise<void> {
   }
 
   // The atlas is the largest thing a visitor downloads and is not a JS chunk,
-  // so it is measured raw: a PNG is already compressed and gzip buys nothing.
+  // so it is measured raw: a WebP is already compressed and gzip buys nothing.
   const sheets: { name: string; density: number; raw: number }[] = [];
-  for (const name of names.filter((item) => /^sheet-.*\.png$/.test(item))) {
+  for (const name of names.filter((item) => /^sheet-.*\.webp$/.test(item))) {
     // Vite content-hashes the name, so the density marker is mid-string:
-    // `sheet-0@2x-C3sMDfDD.png`.
+    // `sheet-0@2x-C3sMDfDD.webp`.
     const density = /@(\d+)x[-.]/.exec(name);
     sheets.push({
       name,

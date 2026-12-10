@@ -3,9 +3,12 @@ import { DENSITIES, SPRITES, type SpriteId, type SpriteMeta } from "./sprites.ge
 /**
  * Vite resolves this glob at build time, so each sheet gets a content-hashed
  * URL and can be cached immutably - and no filename is ever written by hand.
- * The keys come back as './sprites/sheet-0.png'.
+ * The keys come back as './sprites/sheet-0.webp'.
+ *
+ * The sheets are lossless WebP (`scripts/encode-atlas.py`): the pixels the
+ * generator wrote as PNG, bit for bit, in about 60% of the bytes.
  */
-const SHEET_URLS = import.meta.glob<string>("./sprites/sheet-*.png", {
+const SHEET_URLS = import.meta.glob<string>("./sprites/sheet-*.webp", {
   eager: true,
   query: "?url",
   import: "default",
@@ -67,7 +70,7 @@ export interface AssetBundle {
 
 function sheetUrl(index: number, density: number): string | undefined {
   const suffix = density === 1 ? "" : `@${density}x`;
-  return SHEET_URLS[`./sprites/sheet-${index}${suffix}.png`];
+  return SHEET_URLS[`./sprites/sheet-${index}${suffix}.webp`];
 }
 
 /** A stalled connection used to leave "loading…" up forever. */
@@ -101,7 +104,7 @@ async function readWithProgress(
     onBytes(Math.min(loaded, total), total);
   }
   return new Blob(chunks as BlobPart[], {
-    type: response.headers.get("content-type") ?? "image/png",
+    type: response.headers.get("content-type") ?? "image/webp",
   });
 }
 

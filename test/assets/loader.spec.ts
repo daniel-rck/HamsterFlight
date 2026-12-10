@@ -15,7 +15,7 @@ function streamed(size: number, parts: number, announce: boolean): Response {
       controller.enqueue(chunk);
     },
   });
-  const headers: Record<string, string> = { "content-type": "image/png" };
+  const headers: Record<string, string> = { "content-type": "image/webp" };
   if (announce) headers["content-length"] = String(size);
   return new Response(body, { status: 200, headers });
 }
