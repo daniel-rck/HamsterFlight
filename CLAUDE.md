@@ -25,6 +25,8 @@ bun run smoke    # öffnet die gebaute Seite in Chromium (Shader, Asset-404s)
 ```
 
 `verify` ist das eigentliche Gate — nicht die vier Einzelbefehle der anderen Apps.
+Die CI fährt zusätzlich `smoke` und `bun run check:cf` (`wrangler dev`: Header
+und 404 wie in Produktion).
 
 ## Leitplanken
 
@@ -34,6 +36,15 @@ bun run smoke    # öffnet die gebaute Seite in Chromium (Shader, Asset-404s)
   das: `scripts/check-sim-purity.ts`, die `no-restricted-globals`-Deny-Liste in
   `.oxlintrc.json` (mit Begründung pro Eintrag) und `tsconfig.sim.json`
   (`types: []`, kein DOM). **Alle drei sind tragend — keinen davon entschärfen.**
+  Der Purity-Check ist ein Textmuster und übersieht Aliase
+  (`const { random } = Math`) — grün heißt nicht bewiesen rein.
+- **Aufgezeichnete Spiele hängen an der Physik.** Ghost, Tagesbestwert und
+  geteilte Links (`src/app/recording.ts`, `replay.ts`) speichern nur Seed und
+  Eingaben und spielen sie neu ab. Eine Physikänderung macht bestehende Links
+  ungültig; eine Änderung der Kodierung braucht ein höheres `FORMAT`.
+- **`*.generated.ts` nicht von Hand ändern** (`src/sim/hitboxes.generated.ts`,
+  `src/assets/`). Der einzige Browser-Speicher ist
+  `localStorage["hamsterflight:v1"]` (`src/app/progress.ts`).
 - **Physik-Konstanten sind Belege, keine Geschmacksfrage.** Werte in
   `src/sim/constants.ts` stammen überwiegend aus dem Bytecode. Nicht tunen.
   Echte Ermessensentscheidungen gehören in `tuning.ts`; eine Änderung an
