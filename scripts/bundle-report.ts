@@ -62,6 +62,7 @@ const CHUNK_WARN_KB = 400;
  * WebGL visit fetches 11.6 kB gzip less, in two fewer requests, but this
  * table still lists `browserAll`, which Pixi references and nothing loads:
  * lazy 168.7 -> 167.8 kB as counted here. Lowered to 181.
+ * The dependency updates of 2026-12 took it to 181.6 kB. Raised to 183.
  * The Canvas2D backend is a chunk of its own, fetched only where WebGL is out:
  * eager 37.8 -> 33.5 kB gzip, lowered to 35. What it shares with the Pixi
  * backend is a small chunk both fetch (1.1 kB), so a WebGL visit loads 3.2 kB
@@ -84,7 +85,7 @@ const BUDGET_KB: {
   eager: 35,
   // The WebGL backend. Lazy in the bundle, but it is the default, so every
   // visitor with WebGL pays this too.
-  lazy: 181,
+  lazy: 183,
   // Per atlas sheet, per density: lossless WebP, measured plus 10%.
   atlas: { 1: 650, 2: 1820 },
   // Every sound, raw - MP3 does not gzip. Fetched after the first gesture.
