@@ -44,7 +44,8 @@ function run(policy: HoldPolicy): Stats {
 
 describe("strategy behaviour", () => {
   // ~10 000 full shots: computed once, inside the lifecycle rather than at
-  // collection time, so a hang is attributed to this file's setup.
+  // collection time, so a hang is attributed to this file's setup. That takes
+  // longer than Vitest's 10 s hook limit on a slow machine.
   let noHold: Stats;
   let holding: Stats;
   let mashing: Stats;
@@ -55,7 +56,7 @@ describe("strategy behaviour", () => {
     holding = run(hold);
     mashing = run(mash);
     measured = run(smart);
-  });
+  }, 120_000);
 
   afterAll(() => {
     const row = (name: string, s: Stats) =>
