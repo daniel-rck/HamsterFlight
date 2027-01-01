@@ -26,7 +26,9 @@ bun run smoke    # öffnet die gebaute Seite in Chromium (Shader, Asset-404s)
 
 `verify` ist das eigentliche Gate — nicht die vier Einzelbefehle der anderen Apps.
 Die CI fährt zusätzlich `smoke` und `bun run check:cf` (`wrangler dev`: Header
-und 404 wie in Produktion).
+und 404 wie in Produktion). Passt das installierte Chromium nicht zum
+Playwright des Repos, zeigt `CHROMIUM_EXECUTABLE=<Pfad>` auf ein anderes; `PORT`
+ändert den Port beider Skripte.
 
 ## Leitplanken
 
@@ -52,11 +54,9 @@ und 404 wie in Produktion).
 - **`reference/` ist vendored.** Dekompilierter Bytecode und
   Extraktions-Tools — nicht von Hand editieren, in `.oxlintrc.json` und `.prettierignore`
   ausgeschlossen.
-- **Die CI deployt nicht.** Der alte `gate`/`deploy`-Mechanismus (der den
-  `CLOUDFLARE_API_TOKEN` in einen Job-Output umwandelte, weil `secrets` in einem
-  Job-`if` nicht referenzierbar ist) ist mit #8 entfallen: Cloudflare Workers
-  Builds deployt jeden Push auf `main` über die Git-Integration. Kein
-  Doppel-Deploy mehr, den man abwehren müsste.
+- **Die CI deployt nicht.** Cloudflare Workers Builds deployt jeden Push auf
+  `main` über die Git-Integration (`SETUP.md`). Keinen zweiten Deploy-Weg
+  einbauen.
 - **Ein falscher Input an einem reusable Workflow bricht die *ganze* CI
   lautlos.** `web-base-check.yml` nimmt (Stand `@v0.6.0`) `template`, `ref`,
   `strict`, `pins` und `bun-version` — sonst nichts. Wer ihm z. B. `run-tests`
