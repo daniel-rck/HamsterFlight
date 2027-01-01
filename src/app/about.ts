@@ -8,6 +8,9 @@ export interface AboutHooks {
   toggle: () => void;
 }
 
+/** What `InputController` takes as the game's button or as pause, besides Escape. */
+const GAME_KEYS: ReadonlySet<string> = new Set([" ", "Enter", "p", "P"]);
+
 /**
  * The help and credits, over the stage from the corner button or `I`. Wired
  * before anything loads, so they open even on a page whose game failed to
@@ -55,6 +58,12 @@ export function wireAbout(canvas: HTMLCanvasElement, signal: AbortSignal): About
         event.preventDefault();
         event.stopImmediatePropagation();
         show(false);
+        return;
+      }
+      if (GAME_KEYS.has(event.key)) {
+        // Space scrolls the help or presses its button; the game behind it
+        // must not jump or resume. The browser's own action stays.
+        event.stopImmediatePropagation();
         return;
       }
       if (event.key !== "Tab") return;
