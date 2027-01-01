@@ -131,7 +131,7 @@ export class MetaGame {
    * has to become the new day's here, or it would play yesterday's seed.
    */
   nextSeed(): number {
-    this.#refreshDay();
+    this.#refreshDaily();
     const mode = this.#mode;
     if (mode.kind === "daily") return dailySeed(mode.day);
     if (mode.kind === "duel") return mode.ghost.seed;
@@ -235,9 +235,12 @@ export class MetaGame {
     this.announce();
   }
 
-  /** A daily challenge left open past midnight moves on to the new day, and its best. */
-  #refreshDay(): void {
-    if (this.#mode.kind !== "daily" || this.#mode.day === this.#o.today()) return;
+  /**
+   * The next daily game races the day's best as it stands now, which the last
+   * one may have set; one left open past midnight moves on to the new day.
+   */
+  #refreshDaily(): void {
+    if (this.#mode.kind !== "daily") return;
     this.#mode = dailyMode(this.#progress, this.#o.today());
     this.#race = raceFor(this.#mode);
   }
