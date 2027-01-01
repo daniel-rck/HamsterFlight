@@ -5,10 +5,10 @@ reconstructed from bytecode analysis of the original SWF.
 
 ## What this app is, and is not
 
-It is a **pixi.js canvas game**. It has one runtime dependency (`pixi.js`), no
-React, no Tailwind, no router, no IndexedDB layer, no service worker, and its
-Worker serves static assets only. It shares the web-base *tooling* baseline —
-Bun, oxlint + oxfmt, the reusable CI job, the hygiene files — and nothing else.
+It is a **pixi.js canvas game**. Its runtime dependencies are `pixi.js` and the
+self-hosted typeface. It has no React, no Tailwind, no router, no IndexedDB
+layer, no service worker, and its Worker serves static assets only. It shares
+the web-base *tooling* baseline — Bun, oxlint + oxfmt, the reusable CI job, the hygiene files — and nothing else.
 
 That is a decision, not drift. `web-base check` reports `layout`, `storage`,
 `router` and `pwa` as *not adopted* for this repo, which is the intended answer;
@@ -147,7 +147,7 @@ PR. See `reference/doc/porting-notes.md`.
 | `not_found_handling: "404-page"` | Correct for a single-page game — the SPA fallback would mask real 404s. |
 | English README | It is a technical port write-up whose audience is the emulation community, not an end-user app README. |
 | CI adds `checks` and `smoke` next to the shared `ci` job | Real gates this repo needs: the purity and atlas checks, a bundle budget, and the only check that actually opens the page (and serves it through `wrangler dev` for the header and 404 semantics). |
-| `noUnusedVariables` / `noUnusedImports` / `noExplicitAny` at `error` | The shared base keeps them at `warn`; this repo has earned the stricter setting. |
+| `no-unused-vars` / `typescript/no-explicit-any` at `error` | The shared base keeps them at `warn`; this repo has earned the stricter setting. |
 
 ### CI does not deploy
 
@@ -170,5 +170,5 @@ table, and `pins --apply` would downgrade them.
 ```bash
 bun run verify   # lint, sim purity, atlas, typecheck, tests, build, bundle budget
 bun run smoke    # opens the built page in Chromium — shader link, asset 404s,
-                 # and a first visit: the board, Play Now!, every sound loading
+                 # and a first visit: the opening screen, Play, every sound loading
 ```

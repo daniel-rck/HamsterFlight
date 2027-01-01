@@ -284,6 +284,24 @@ describe("MetaGame, over a real session", () => {
     expect(meta.mode).toMatchObject({ kind: "daily", day: "2026-09-28", ghost: null });
   });
 
+  it("races the best run of the day on the next try, not the one the page opened with", () => {
+    const day = "2026-09-27";
+    const store = memoryStore();
+    const { mode } = MetaGame.modeFor(new URLSearchParams("daily"), emptyProgress(), day);
+    const meta = metaGame(store, mode, [], () => day);
+    const session = new GameSession({
+      seed: meta.nextSeed(),
+      nextSeed: () => meta.nextSeed(),
+      tuning: DEFAULT_TUNING,
+    });
+    const total = play(session, meta);
+    for (let i = 0; i < 200 && !session.snapshot.restartable; i++) meta.step(session.step([]));
+    meta.step(session.step([{ kind: "confirm" }]));
+    expect(session.seed).toBe(dailySeed(day));
+    expect(meta.mode).toMatchObject({ kind: "daily", day, ghost: { total } });
+    expect(meta.overlay(session.snapshot, 0).flags.map((f) => f.kind)).toContain("ghost");
+  });
+
   it("plants the record flag and shows the results once PLAY AGAIN is up", () => {
     const store = memoryStore();
     const shown: ResultsModel[] = [];

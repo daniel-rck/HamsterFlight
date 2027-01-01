@@ -269,6 +269,18 @@ async function checkHelpAndTouch(browser: Browser, origin: string): Promise<Resu
     });
     if (!dialog.modal) failures.push("the help is not an aria-modal dialog");
     if (!dialog.focused) failures.push("opening the help did not move focus into it");
+    // Space scrolls the help. It used to start a jump behind it, which opening
+    // the help again pauses - nothing on the pad does.
+    await desk.keyboard.press("Space");
+    await sleep(200);
+    await desk.keyboard.press("Escape");
+    await desk.waitForSelector("#about", { state: "hidden", timeout: 2_000 });
+    await desk.keyboard.press("i");
+    await sleep(200);
+    const jumped = await desk.evaluate(
+      () => document.querySelector<HTMLElement>("#pause")?.dataset["paused"] === "true",
+    );
+    if (jumped) failures.push("Space in the help played the game behind it");
     await desk.keyboard.press("Escape");
     await desk.waitForSelector("#about", { state: "hidden", timeout: 2_000 });
     // Two ticks for a leaked Esc to have reached the simulation.
